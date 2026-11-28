@@ -114,3 +114,6 @@ Confirmed log hits trigger a 0.9-second backward tilt/arm spread and a gradual r
 140 tests include fresh moving-hand collision, fast swipes, stale/teleported input rejection, direct taps, exactly-once saves with two hands, theft/replenishment, visible food rescue, harmless food smashing, five-minute object caps, replay/pause and render order. Browser demo scored swats and messes with no console errors. Use tests/kitchen-visual.html for repeatable concept comparison with a labelled synthetic camera image; it is not evidence of webcam tracking performance.
 
 Laptop check: select Kitchen Chaos, show hands to join, swat flies and crawlers; confirm all players are behind counter, swatters remain above it, food visibly returns after rescue, and camera play pauses on absence. Try adult/child combinations, four players, HDMI/fullscreen and a five-minute round. Wardrobe is still earned but its rail is hidden for this game's foreground.
+
+## Kitchen entrances (0.17.2)
+Three regression tests cover all four fly routes without immediate repeats, curved paths and landing bounds, varied crawler positions and hidden-hit rejection, and entry-before-theft with successful swats. Browser demo confirmed scoring and runtime rendering without console errors. On laptop, check that central counter entrances and high swooping flies remain reachable for children.

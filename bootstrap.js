@@ -13,7 +13,7 @@
     title.textContent = 'The game could not finish loading';
     detail.textContent = 'Tap Reload game to try again. If this returns, send the error details below so we can fix the cause.';
     diagnostics.hidden = false;
-    diagnostics.textContent = 'Build 0.17.1\n' + (error && (error.stack || error.message) || String(error)) + '\n' + navigator.userAgent;
+    diagnostics.textContent = 'Build 0.17.2\n' + (error && (error.stack || error.message) || String(error)) + '\n' + navigator.userAgent;
   }
   var timer = setTimeout(function () {
     if (settled) return;
@@ -23,11 +23,11 @@
   document.getElementById('boot-reload').onclick = function (event) {
     event.preventDefault();
     var url = new URL(location.href);
-    url.searchParams.set('v', '0.17.1');
+    url.searchParams.set('v', '0.17.2');
     url.searchParams.set('retry', String(Date.now()));
     location.replace(url.href);
   };
-  import('./app.js?v=0.17.1').then(function () {
+  import('./app.js?v=0.17.2').then(function () {
     if (settled) return;
     settled = true;
     clearTimeout(timer);

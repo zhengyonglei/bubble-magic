@@ -33,3 +33,18 @@ test('production layers cover camera below counter and draw objects and swatter 
  drawKitchenBackground(ctx,1280,720,art);ctx.drawImage(camera,0,0,1280,720);drawKitchenCounter(ctx,1280,720,art);drawKitchenObjects(ctx,1280,720,art,new KitchenChaos());drawKitchenSwatter(ctx,1280,720,art,hand(.5,.8),1000);
  assert.equal(calls[1].img,camera);assert.equal(calls[2].img,art.kitchen);assert.equal(calls[2].args[5],720*COUNTER_TOP);assert.equal(calls.at(-1).img,art.swatters);
 });
+
+test('flies vary entrance directions and curve into reachable landings before grabbing food',async()=>{
+ const {bugEntrance,entrancePoint}=await import('../kitchen-chaos.js');const seen=new Set();let prev=-1;
+ for(let i=0;i<24;i++){const e=bugEntrance(0,{x:.5},()=>.3,prev);assert.notEqual(e.route,prev);prev=e.route;seen.add(e.type);assert.ok(e.duration>=3.6);e.age=e.duration;const end=entrancePoint(e);assert.ok(end.x>=.09&&end.x<=.91);assert.equal(end.y,.76);e.age=e.duration/2;const mid=entrancePoint(e);assert.ok(Math.abs(mid.y-(e.from.y+e.to.y)/2)>.01);}
+ assert.equal(seen.size,4);
+});
+test('crawlers climb at varied counter positions and cannot be hit while hidden',async()=>{
+ const {bugEntrance,entrancePoint}=await import('../kitchen-chaos.js');const a=bugEntrance(1,{x:.5},()=>.2),b=bugEntrance(2,{x:.5},()=>.7);assert.equal(a.type,'climb');assert.equal(b.type,'climb');assert.ok(Math.abs(a.from.x-b.from.x)>.3);
+ const t={...entrancePoint(a),r:.06,entry:a};assert.equal(kitchenHit(hand(t.x,t.y),t,1000,16/9),false);a.age=a.duration*.6;assert.ok(entrancePoint(a).y<COUNTER_TOP-.09);a.age=a.duration;assert.equal(entrancePoint(a).y,.77);
+});
+test('entrance animation completes before pickup and normal swat and rescue remain available',()=>{
+ const k=new KitchenChaos(()=>.3);k.spawn();k.nextBug=100;const b=k.bugs[0],f=k.food[b.food];
+ for(let i=0;i<20;i++)k.update(.1,[],i*100);assert.equal(b.state,'approach');assert.equal(f.state,'ready');assert.ok(b.entry.age<b.entry.duration);
+ const e=k.update(.01,[hand(b.x,b.y,2100)],2100);assert.equal(e.filter(e=>e.type==='save').length,1);assert.equal(k.saved,1);assert.equal(f.owner,null);
+});
