@@ -109,3 +109,8 @@ Confirmed log hits trigger a 0.9-second backward tilt/arm spread and a gradual r
 - Automated: small landing exactly once, no score on takeoff/jitter; stale tracking/teleports; hidden hands with visible torso; directed mud arrival/miss, expiry, solo and two-player effects; shuffled surprises and caps; demo pause, scoring, full round and replay.
 - Browser demo checked at 1280x720. Physical camera not available on development PC.
 - Laptop: stand far enough back for shoulders/hips (ideally feet) to show. Try small jumps alone, two people landing together, stepping away and returning, and pause/replay. Check that mud follows clothing without jumping to a newcomer. Try 2- and 5-minute rounds and HDMI fullscreen.
+
+## Kitchen Chaos (0.17.0)
+140 tests include fresh moving-hand collision, fast swipes, stale/teleported input rejection, direct taps, exactly-once saves with two hands, theft/replenishment, visible food rescue, harmless food smashing, five-minute object caps, replay/pause and render order. Browser demo scored swats and messes with no console errors. Use tests/kitchen-visual.html for repeatable concept comparison with a labelled synthetic camera image; it is not evidence of webcam tracking performance.
+
+Laptop check: select Kitchen Chaos, show hands to join, swat flies and crawlers; confirm all players are behind counter, swatters remain above it, food visibly returns after rescue, and camera play pauses on absence. Try adult/child combinations, four players, HDMI/fullscreen and a five-minute round. Wardrobe is still earned but its rail is hidden for this game's foreground.

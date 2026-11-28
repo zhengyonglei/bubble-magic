@@ -1,24 +1,26 @@
-import {PuddleParty,puddleBodies,drawPuddleScene,drawPuddles,drawPuddleEffects} from './puddle-party.js?v=0.16.1';
-import {FairyGarden,moveFairyBubble,splitGiant} from './bubble-fairies.js?v=0.16.1';
-import {FruitRemix,drawJuicyHalf,remixSliceSound,RemixRoster,REMIX_TRAILS} from './fruit-remix.js?v=0.16.1';
-import {playerNets,JumpTracker,netPoints,netContact,treeDrop,advanceTree} from './tree-game.js?v=0.16.1';
-import {GardenMusic} from './music.js?v=0.16.1';
-import {LEVELS,GAMES,isHazard,moveTarget,canSlice,bubbleSize,swipeCut,fruitSize,basketContact,basketGeometry,playerBaskets,crownGeometry,fruitLaunch} from './game-modes.js?v=0.16.1';
+import {KitchenChaos,drawKitchenBackground,drawKitchenCounter,drawKitchenObjects,drawKitchenSwatter} from './kitchen-chaos.js?v=0.17.0';
+import {PuddleParty,puddleBodies,drawPuddleScene,drawPuddles,drawPuddleEffects} from './puddle-party.js?v=0.17.0';
+import {FairyGarden,moveFairyBubble,splitGiant} from './bubble-fairies.js?v=0.17.0';
+import {FruitRemix,drawJuicyHalf,remixSliceSound,RemixRoster,REMIX_TRAILS} from './fruit-remix.js?v=0.17.0';
+import {playerNets,JumpTracker,netPoints,netContact,treeDrop,advanceTree} from './tree-game.js?v=0.17.0';
+import {GardenMusic} from './music.js?v=0.17.0';
+import {LEVELS,GAMES,isHazard,moveTarget,canSlice,bubbleSize,swipeCut,fruitSize,basketContact,basketGeometry,playerBaskets,crownGeometry,fruitLaunch} from './game-modes.js?v=0.17.0';
 import {Round,REWARDS,clamp,handHits,rewardLevel,matchPoses} from './game-core.js?v=0.12.0';
 const $=id=>document.getElementById(id);
 const canvas=$('game'),ctx=canvas.getContext('2d'),video=$('input-video');
 const frameCanvas=document.createElement('canvas'),frameCtx=frameCanvas.getContext('2d');
 const maskCanvas=document.createElement('canvas'),maskCtx=maskCanvas.getContext('2d');
 const capture=document.createElement('canvas'),captureCtx=capture.getContext('2d');
-const BUILD='0.16.1';
-const autoPlayers=(id=selectedGame)=>id==='remix'||id==='bubbles'||id==='puddles';
+const BUILD='0.17.0';
+const autoPlayers=(id=selectedGame)=>id==='remix'||id==='bubbles'||id==='puddles'||id==='kitchen';
 const isFruit=()=>selectedGame==='fruit'||selectedGame==='remix';
 let fairyGarden=new FairyGarden();
+let kitchen=new KitchenChaos(),kitchenTap=false;
 let puddleParty=new PuddleParty(),mudBodies=[],mudJump=false,demoLanding=0;
 function getMudBodies(now){if(source!=='demo')return puddleBodies(players,screenPoint,now);return [.32,.7].map((x,i)=>({id:'mud-demo-'+i,x:i===0&&pointer.active?clamp(pointer.x,.12,.88):x,y:.56,height:.23,width:.12,foot:.84,anchors:[{x:i===0&&pointer.active?clamp(pointer.x,.12,.88):x,y:.56}]}));}
 
 let remix=new FruitRemix(),remixRoster=new RemixRoster();
-const art={};for(const [name,file] of Object.entries({fairies:'fairies-ai-v2.png',treasures:'tree-treasures-ai-v1.png',tree:'tree-ai-v1.png',cat:'cat-full-body-ai-v1.png',dog:'dog-full-body-ai-v1.png',props:'hand-props-ai-v1.png',atlas:'game-atlas-ai-v1.png',garden:'garden-ai-v1.jpg',cactus:'cactus-ai-v1.png',butterfly:'butterfly-ai-v1.png'})){const img=new Image();img.src=new URL('./assets/'+file,import.meta.url).href;art[name]=img;}
+const art={};for(const [name,file] of Object.entries({kitchen:'kitchen-background-v1.jpg',kitchenSprites:'kitchen-sprites-v1.png',swatters:'kitchen-swatters-v1.png',fairies:'fairies-ai-v2.png',treasures:'tree-treasures-ai-v1.png',tree:'tree-ai-v1.png',cat:'cat-full-body-ai-v1.png',dog:'dog-full-body-ai-v1.png',props:'hand-props-ai-v1.png',atlas:'game-atlas-ai-v1.png',garden:'garden-ai-v1.jpg',cactus:'cactus-ai-v1.png',butterfly:'butterfly-ai-v1.png'})){const img=new Image();img.src=new URL('./assets/'+file,import.meta.url).href;art[name]=img;}
 const SPRITES={bubble:0,star:1,apple:2,orange:3,melon:4,cat:5,dog:6,butterfly:7,cactus:8,crown:9,wings:10,bracelet:11,mascot:12,adult:13,child:14,sparkles:15};
 function sprite(name,x,y,w,h=w,alpha=1){if(!artReady('atlas'))return false;const cell=art.atlas.naturalWidth/4,n=SPRITES[name];ctx.save();ctx.globalAlpha*=alpha;const crop={crown:[1,2.04,1,.75],wings:[2,2.06,1,.8],bracelet:[3,2.1,1,.68],adult:[1,2.86,1,1.14],child:[2,2.9,1,1.1]}[name]||[n%4,Math.floor(n/4),1,1];ctx.drawImage(art.atlas,crop[0]*cell,crop[1]*cell,crop[2]*cell,crop[3]*cell,x-w/2,y-h/2,w,h);ctx.restore();return true;}
 const artReady=name=>art[name].complete&&art[name].naturalWidth>0;
@@ -50,8 +52,8 @@ function status(text,error=false){$('status').textContent=text;$('status').hidde
 function toast(text){clearTimeout(toastTimer);$('toast').textContent=text;$('toast').hidden=false;toastTimer=setTimeout(()=>$('toast').hidden=true,2800);}
 function setMode(value){difficulty=value;mode=value==='easy'?'gentle':'challenge';config.hazards=selectedGame==='fruit'&&value!=='easy';$('hazards').checked=config.hazards;$('hazards').disabled=value==='easy'||selectedGame==='pets';$('level-note').textContent=value==='easy'?'Easy: no cacti. Try Medium or Hard for obstacles.':'Cacti appear during scored rounds, even with one player.';document.querySelectorAll('[data-mode]').forEach(button=>{const selected=button.dataset.mode===value;button.classList.toggle('active',selected);button.setAttribute('aria-pressed',String(selected));});}
 document.querySelectorAll('[data-mode]').forEach(button=>button.onclick=()=>setMode(button.dataset.mode));
-function chooseGame(id){selectedGame=id;$('welcome-tip').textContent=(autoPlayers(id)?'Up to 4 players':'1–2 players')+' · Choose 1–5 minute rounds';$('player-picker').hidden=autoPlayers(id);$('player-setting').hidden=autoPlayers(id);$('auto-players').hidden=!autoPlayers(id);$('auto-players').textContent=id==='remix'?'Up to 4 players · Step into view to join. Cyan circles · Coral diamonds · Gold stars · Violet crosses':'Up to 4 players · Step into view to join. Pop and earn rewards together!';$('hazard-setting').hidden=id!=='fruit';document.querySelectorAll('[data-mode]').forEach(b=>{b.querySelector('small').innerHTML=({easy:'Few & slow<br>No obstacles',medium:id==='pets'?'More & faster<br>More treasures':'More & faster<br>A few cacti',hard:id==='pets'?'Lots & speedy<br>More treasures':'Lots & speedy<br>More cacti'})[b.dataset.mode];});if(id==='pets'){setPlayers(2);setMode('easy');}if(id==='bubbles'||id==='remix'||id==='puddles')setMode('easy');document.querySelector('.mode-picker').hidden=id!=='fruit';$('level-note').hidden=id!=='fruit';$('demo').textContent='Play with mouse or touch';if(id==='puddles')$('auto-players').textContent='Up to 4 players · Small jumps count · Land to splash your friends!';$('suite-menu').hidden=true;$('welcome').hidden=false;$('welcome-title').textContent=GAMES[id].title;$('game-description').textContent=GAMES[id].description;canvas.setAttribute('aria-label',GAMES[id].title+' play area. Move your pointer in mouse demo.');document.querySelector('.sky-label').textContent=GAMES[id].title;}
-function mainMenu(){home();document.querySelector('.sky-label').textContent='PLAY GARDEN';$('welcome').hidden=true;$('suite-menu').hidden=false;}
+function chooseGame(id){selectedGame=id;$('stage').classList.toggle('kitchen-mode',id==='kitchen');document.querySelector('.score-panel .eyebrow').textContent=id==='kitchen'?'FOOD SAVED':'SHARED SCORE';$('welcome-tip').textContent=(autoPlayers(id)?'Up to 4 players':'1–2 players')+' · Choose 1–5 minute rounds';$('player-picker').hidden=autoPlayers(id);$('player-setting').hidden=autoPlayers(id);$('auto-players').hidden=!autoPlayers(id);$('auto-players').textContent=id==='remix'?'Up to 4 players · Step into view to join. Cyan circles · Coral diamonds · Gold stars · Violet crosses':'Up to 4 players · Step into view to join. Pop and earn rewards together!';$('hazard-setting').hidden=id!=='fruit';document.querySelectorAll('[data-mode]').forEach(b=>{b.querySelector('small').innerHTML=({easy:'Few & slow<br>No obstacles',medium:id==='pets'?'More & faster<br>More treasures':'More & faster<br>A few cacti',hard:id==='pets'?'Lots & speedy<br>More treasures':'Lots & speedy<br>More cacti'})[b.dataset.mode];});if(id==='pets'){setPlayers(2);setMode('easy');}if(id==='bubbles'||id==='remix'||id==='puddles'||id==='kitchen')setMode('easy');document.querySelector('.mode-picker').hidden=id!=='fruit';$('level-note').hidden=id!=='fruit';$('demo').textContent='Play with mouse or touch';if(id==='puddles')$('auto-players').textContent='Up to 4 players · Small jumps count · Land to splash your friends!';if(id==='kitchen')$('auto-players').textContent='Up to 4 cooks · Swat the thieves · Making a mess is part of the fun!';$('suite-menu').hidden=true;$('welcome').hidden=false;$('welcome-title').textContent=GAMES[id].title;$('game-description').textContent=GAMES[id].description;canvas.setAttribute('aria-label',GAMES[id].title+' play area. Move your pointer in mouse demo.');document.querySelector('.sky-label').textContent=GAMES[id].title;}
+function mainMenu(){home();$('stage').classList.toggle('kitchen-mode',false);document.querySelector('.sky-label').textContent='PLAY GARDEN';$('welcome').hidden=true;$('suite-menu').hidden=false;}
 document.querySelectorAll('[data-game]').forEach(button=>button.onclick=()=>chooseGame(button.dataset.game));$('all-games').onclick=mainMenu;$('choose-game').onclick=mainMenu;
 function setPlayers(n){config.players=Number(n);$('players').value=String(n);document.querySelectorAll('[data-players]').forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.players)===config.players)));}
 document.querySelectorAll('[data-players]').forEach(b=>b.onclick=()=>setPlayers(b.dataset.players));
@@ -89,7 +91,7 @@ function screenPoint(p){const r=imageRect();return {x:(r.x+(1-p.x)*r.w)/W,y:(r.y
 function stopMedia(){music?.update(false);epoch++;clearTimeout(modelTimer);modelTimer=null;worker?.terminate();worker=null;workerReady=false;busy=false;stream?.getTracks().forEach(t=>t.stop());stream=null;video.pause();video.srcObject=null;video.removeAttribute('src');video.load();if(objectURL)URL.revokeObjectURL(objectURL);objectURL=null;sample=null;players=[];hands=[];lastResult=0;lastVideoTime=-1;frameCtx.clearRect(0,0,frameCanvas.width,frameCanvas.height);}
 function home(){shakePending=false;music?.update(false);$('stage').classList.toggle('in-session',false);fingers.clear();swipeTrails.clear();popRings=[];stopMedia();source='none';phase='home';manualPause=false;round=null;targets=[];particles=[];labels=[];slices=[];status('');$('welcome').hidden=false;$('hud').hidden=true;$('results').hidden=true;$('ready-bar').hidden=true;$('play-controls').hidden=true;$('pause').textContent='Pause';$('sky-label')?.removeAttribute('hidden');}
 function fail(message){lastError=message;home();status(message,true);updateDiagnostics();}
-function baseSession(type){puddleParty=new PuddleParty();mudBodies=[];mudJump=false;demoLanding=0;if(selectedGame==='puddles'){setMode('easy');config.hazards=false;}if(selectedGame==='remix')setMode('easy');jumpTracker=new JumpTracker();treeNets=[];treeItems=[];shakePending=false;shakeCooldown=0;treeWobble=0;if(selectedGame==='pets'){setMode('easy');config.hazards=false;} if(selectedGame==='bubbles')setMode('easy');$('stage').classList.toggle('in-session',true);fingers.clear();popRings=[];stopMedia();source=type;phase='loading';sessionConfig={...config,players:autoPlayers()?4:config.players};remixRoster=new RemixRoster();targets=[];particles=[];labels=[];slices=[];round=null;manualPause=false;lastError='';delegate='none';inferMs=0;trackFPS=0;$('suite-menu').hidden=true;$('welcome').hidden=true;$('results').hidden=true;$('hud').hidden=false;$('ready-bar').hidden=true;$('play-controls').hidden=false;$('shake-tree').hidden=!['pets','puddles'].includes(selectedGame)||type!=='demo';$('pause').hidden=true;$('score').textContent='0';$('time').textContent=formatTime(config.duration);$('pop-count').textContent='Get ready…';$('combo').textContent='Find your hands';$('session-rules').textContent=autoPlayers()?'Auto join · up to 4 · No obstacles':selectedGame==='pets'?'Jump to shake · everyone catches':level().label+' · '+(config.players===1?'Solo':'Together')+' · '+(config.hazards&&difficulty!=='easy'?'Cacti on':'No obstacles');$('source-badge').textContent=type==='camera'?'LIVE CAMERA':type==='video'?'LOCAL VIDEO':type==='sample'?'SAMPLE PHOTO · NOT LIVE':'MOUSE / TOUCH · NO CAMERA';void enableAudio();return epoch;}
+function baseSession(type){kitchen=new KitchenChaos();kitchenTap=false;if(selectedGame==='kitchen'){setMode('easy');config.hazards=false;}puddleParty=new PuddleParty();mudBodies=[];mudJump=false;demoLanding=0;if(selectedGame==='puddles'){setMode('easy');config.hazards=false;}if(selectedGame==='remix')setMode('easy');jumpTracker=new JumpTracker();treeNets=[];treeItems=[];shakePending=false;shakeCooldown=0;treeWobble=0;if(selectedGame==='pets'){setMode('easy');config.hazards=false;} if(selectedGame==='bubbles')setMode('easy');$('stage').classList.toggle('in-session',true);fingers.clear();popRings=[];stopMedia();source=type;phase='loading';sessionConfig={...config,players:autoPlayers()?4:config.players};remixRoster=new RemixRoster();targets=[];particles=[];labels=[];slices=[];round=null;manualPause=false;lastError='';delegate='none';inferMs=0;trackFPS=0;$('suite-menu').hidden=true;$('welcome').hidden=true;$('results').hidden=true;$('hud').hidden=false;$('ready-bar').hidden=true;$('play-controls').hidden=false;$('shake-tree').hidden=!['pets','puddles'].includes(selectedGame)||type!=='demo';$('pause').hidden=true;$('score').textContent='0';$('time').textContent=formatTime(config.duration);$('pop-count').textContent='Get ready…';$('combo').textContent='Find your hands';$('session-rules').textContent=autoPlayers()?'Auto join · up to 4 · No obstacles':selectedGame==='pets'?'Jump to shake · everyone catches':level().label+' · '+(config.players===1?'Solo':'Together')+' · '+(config.hazards&&difficulty!=='easy'?'Cacti on':'No obstacles');$('source-badge').textContent=type==='camera'?'LIVE CAMERA':type==='video'?'LOCAL VIDEO':type==='sample'?'SAMPLE PHOTO · NOT LIVE':'MOUSE / TOUCH · NO CAMERA';void enableAudio();return epoch;}
 function ready(){phase='ready';readyClock=0;$('ready-bar').hidden=false;$('pause').hidden=true;status('');if(source==='demo'){$('ready-title').textContent='Your pointer is a magic hand';$('ready-description').textContent=GAMES[selectedGame].description+' The round starts automatically in 3 seconds.';}else{$('ready-title').textContent='Find your hands';$('ready-description').textContent=(sessionConfig.players===1?'Solo play: keep your head and hands in view.':'Play together: stand side by side. One shared score.');}$('start-round').disabled=source!=='demo';spawnClock=0;}
 function launchWorker(token){
   worker=new Worker(new URL('./vision-worker.js',import.meta.url));
@@ -173,13 +175,13 @@ async function requestFrame(now){
   try{const bitmap=await createImageBitmap(capture);if(token!==epoch){bitmap.close();return;}worker.postMessage({type:'frame',frame:bitmap,timestamp:now},[bitmap]);}
   catch(error){if(token===epoch){busy=false;fail(`Frame processing failed: ${error.message}`);}}
 }
-function startRound(){puddleParty=new PuddleParty();mudJump=false;demoLanding=0;fairyGarden=new FairyGarden();remix=new FruitRemix();jumpTracker=new JumpTracker();treeItems=[];shakeCooldown=0;shakePending=false;treeWobble=0;swipeTrails.clear();popRings=[];hazardClock=0;caughtPets=[];round=new Round(mode,config.duration);phase='playing';$('time').textContent=formatTime(round.duration);targets=[];particles=[];labels=[];slices=[];spawnClock=1;spawnCount=1;readyClock=0;manualPause=false;previousActive=false;mousePrev=null;$('ready-bar').hidden=true;$('results').hidden=true;$('pause').hidden=false;$('pause').textContent='Pause';status('');canvas.focus();}
+function startRound(){kitchen=new KitchenChaos();kitchenTap=false;puddleParty=new PuddleParty();mudJump=false;demoLanding=0;fairyGarden=new FairyGarden();remix=new FruitRemix();jumpTracker=new JumpTracker();treeItems=[];shakeCooldown=0;shakePending=false;treeWobble=0;swipeTrails.clear();popRings=[];hazardClock=0;caughtPets=[];round=new Round(mode,config.duration);phase='playing';$('time').textContent=formatTime(round.duration);targets=[];particles=[];labels=[];slices=[];spawnClock=1;spawnCount=1;readyClock=0;manualPause=false;previousActive=false;mousePrev=null;$('ready-bar').hidden=true;$('results').hidden=true;$('pause').hidden=false;$('pause').textContent='Pause';status('');canvas.focus();}
 $('shake-tree').onclick=()=>{if(source==='demo'&&selectedGame==='puddles'&&phase==='playing'&&!manualPause&&!$('settings').open&&demoLanding===0){demoLanding=.45;return;}if(source==='demo'&&selectedGame==='pets'&&phase==='playing'&&!manualPause)shakePending=true;};
 $('start-round').onclick=startRound;$('again').onclick=startRound;
 $('stop').onclick=home;$('finish').onclick=home;
 $('pause').onclick=()=>{manualPause=!manualPause;if(manualPause)music?.update(false);else void enableAudio();mousePrev=null;hands.forEach(h=>h.prev=null);$('pause').textContent=manualPause?'Resume':'Pause';};
 function pointerPosition(e){const r=canvas.getBoundingClientRect();return {x:(e.clientX-r.left)/W,y:(e.clientY-r.top)/H};}
-canvas.onpointerdown=e=>{if(source!=='demo')return;e.preventDefault();const point=pointerPosition(e);if(selectedGame==='puddles')$('shake-tree').onclick();if(e.pointerType==='mouse'){pointer={...point,active:true};return;}canvas.setPointerCapture?.(e.pointerId);fingers.set(e.pointerId,{...point,id:'finger:'+e.pointerId,direct:true,time:performance.now(),prev:null});};
+canvas.onpointerdown=e=>{if(source!=='demo')return;e.preventDefault();const point=pointerPosition(e);if(selectedGame==='kitchen')kitchenTap=true;if(selectedGame==='puddles')$('shake-tree').onclick();if(e.pointerType==='mouse'){pointer={...point,active:true};return;}canvas.setPointerCapture?.(e.pointerId);fingers.set(e.pointerId,{...point,id:'finger:'+e.pointerId,direct:true,time:performance.now(),prev:null});};
 canvas.onpointermove=e=>{if(source!=='demo')return;const point=pointerPosition(e);if(e.pointerType==='mouse'){pointer={...point,active:true};return;}const old=fingers.get(e.pointerId);if(old){e.preventDefault();fingers.set(e.pointerId,{...old,...point,time:performance.now(),prev:old.prev||{x:old.x,y:old.y,time:old.time}});}};
 canvas.onpointerup=e=>{const finger=fingers.get(e.pointerId);if(finger){e.preventDefault();finger.released=true;}};
 canvas.onpointercancel=e=>fingers.delete(e.pointerId);
@@ -221,7 +223,7 @@ function spawn(now,practice=false){
 }
 function burst(t,points){const x=t.x*W,y=t.y*H;if(selectedGame==='bubbles')popRings.push({x,y,r:t.r*H,life:0,color:t.color});for(let i=0;i<(reduceMotion?5:selectedGame==='bubbles'?32:15);i++){const a=Math.random()*Math.PI*2,s=selectedGame==='bubbles'?80+Math.random()*160:25+Math.random()*100;particles.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:0,ttl:.5+Math.random()*.4,color:t.type==='star'?'#d5a141':t.color,r:2+Math.random()*4});}if(isFruit()&&t.type==='fruit')for(const side of [-1,1])slices.push({x,y,vx:(t.cut?.nx??1)*side*85,vy:(t.cut?.ny??0)*side*85-25,life:0,fruit:t.fruit,r:t.r*H,side,angle:t.cut?.angle??Math.PI/2,offset:t.cut?.offset??0});if(points)labels.push({x,y,text:`+${points}`,life:0});if(selectedGame==='remix'){for(const p of particles.slice(-15)){p.color=t.color;p.vx+=(t.cut?.nx??1)*80;p.vy+=(t.cut?.ny??0)*80;}for(const s of slices.slice(-2)){s.remix=true;s.ttl=1.1;}if(sound&&audio?.state==='running')remixSliceSound(audio);}else tone(t.type==='star',t.type==='cactus');}
 function updateRewards(){document.querySelectorAll('[data-reward]').forEach(el=>{const n=Number(el.dataset.reward),earned=totalPops>=n;el.classList.toggle('earned',earned);el.querySelector('progress').value=Math.min(totalPops,n);el.querySelector('small').textContent=earned?'Unlocked together':`${Math.min(totalPops,n)} / ${n} catches`;});const next=REWARDS.find(r=>r.at>totalPops);$('reward-caption').textContent=next?`${next.name}: ${Math.min(totalPops,next.at)} / ${next.at} collected together`:'Your magic wardrobe is complete!';}
-function endRound(){music?.update(false);phase='ended';$('pause').hidden=true;$('results').hidden=false;$('final-score').textContent=round.score.toLocaleString();$('final-pops').textContent=round.pops;$('final-rewards').textContent=rewardLevel(totalPops)?`${rewardLevel(totalPops)} dress-up reward${rewardLevel(totalPops)>1?'s':''} ready for the next round.`:'A few more pops next time unlock sparkle bracelets.';status('');}
+function endRound(){music?.update(false);phase='ended';$('pause').hidden=true;$('results').hidden=false;$('final-score').textContent=round.score.toLocaleString();$('final-pops').textContent=round.pops;$('final-rewards').textContent=rewardLevel(totalPops)?`${rewardLevel(totalPops)} dress-up reward${rewardLevel(totalPops)>1?'s':''} ready for the next round.`:'A few more pops next time unlock sparkle bracelets.';if(selectedGame==='kitchen'){$('result-title').textContent='What a kitchen party!';$('final-pops').textContent=kitchen.saved;$('final-rewards').textContent=`${kitchen.saved} snacks saved · ${kitchen.stolen} stolen · ${kitchen.messes} glorious messes!`;}else $('result-title').textContent='A little more magic.';status('');}
 function step(dt,now){
   if(source==='demo'){
     hands=pointer.active?[{...pointer,id:'mouse',direct:true,r:mode==='gentle'?.026:.019,confidence:1,seen:now,prev:mousePrev}]:[];
@@ -242,6 +244,7 @@ function step(dt,now){
     $('ready-title').textContent=active?'Starting in '+Math.max(1,Math.ceil(3-readyClock))+'…':(selectedGame==='puddles'?'Stand back so your body is in view':'Show your hands to start');
     $('ready-description').textContent=selectedGame==='pets'&&source!=='demo'?'Jump to shake the tree. Each player stretches both hands apart for a net.':'Every catch earns points and dress-up rewards once the countdown ends.';
     if(selectedGame==='puddles')$('ready-description').textContent=source==='demo'?'Tap Jump! or press Space. Two pretend players demonstrate splashes.':'Keep shoulders and hips visible. Make a little jump, then land to splash!';
+    if(selectedGame==='kitchen')$('ready-description').textContent='Your hands are swatters. Stop the snack thieves! Squashing food makes a funny mess.';
     $('pop-count').textContent='Get ready · scoring starts shortly';
     if(readyClock>=3)startRound();
   }
@@ -251,12 +254,23 @@ function step(dt,now){
     else status('');
     round.tick(dt,active);
     if(round.finished){$('time').textContent='0:00';endRound();return;}
-    $('score').textContent=round.score.toLocaleString();$('pop-count').textContent=`${round.pops} ${round.pops===1?(selectedGame==='bubbles'?'bubble':selectedGame==='pets'?'treasure':selectedGame==='puddles'?'splash':'fruit'):GAMES[selectedGame].noun} ${GAMES[selectedGame].verb}`;
+    $('score').textContent=(selectedGame==='kitchen'?kitchen.saved:round.score).toLocaleString();$('pop-count').textContent=`${round.pops} ${round.pops===1?(selectedGame==='bubbles'?'bubble':selectedGame==='pets'?'treasure':selectedGame==='puddles'?'splash':'fruit'):GAMES[selectedGame].noun} ${GAMES[selectedGame].verb}`;
     const seconds=Math.ceil(round.remaining);$('time').textContent=`${Math.floor(seconds/60)}:${String(seconds%60).padStart(2,'0')}`;
-    $('combo').textContent=selectedGame==='puddles'?puddleParty.banner:selectedGame==='remix'?(remix.clock<remix.bannerUntil?remix.banner:'One sweep · three fruit · combo!'):round.multiplier>1?`${round.multiplier}× sparkle streak!`:(mode==='challenge'&&config.hazards?'Avoid cacti · −20 points':selectedGame==='fruit'?'Swipe to slice':selectedGame==='pets'?'Jump to grow · jump again to drop · catch!':'Reach to pop');
+    $('combo').textContent=selectedGame==='kitchen'?`${kitchen.stolen} stolen · ${kitchen.messes} glorious messes`:selectedGame==='puddles'?puddleParty.banner:selectedGame==='remix'?(remix.clock<remix.bannerUntil?remix.banner:'One sweep · three fruit · combo!'):round.multiplier>1?`${round.multiplier}× sparkle streak!`:(mode==='challenge'&&config.hazards?'Avoid cacti · −20 points':selectedGame==='fruit'?'Swipe to slice':selectedGame==='pets'?'Jump to grow · jump again to drop · catch!':'Reach to pop');
   }
+  if(selectedGame==='kitchen'&&phase==='playing')$('pop-count').textContent=`${kitchen.swatted} bugs shooed · ${round.score} points`;
   if(phase==='playing'&&active){
     hazardClock+=dt;
+    if(selectedGame==='kitchen'){
+      const input=hands.map(h=>({...h,tap:source==='demo'&&kitchenTap}));
+      const count=source==='demo'?1:players.length;
+      for(const event of kitchen.update(dt,input,now,W/H,count)){
+        if(event.type==='save'){round.hit({id:++targetId,type:'food'});totalPops++;updateRewards();tone(true);}
+        else if(event.type==='mess')tone(false);
+        labels.push({x:clamp(event.x*W,180,W-180),y:event.y*H-30,text:event.text,life:0});
+      }
+      kitchenTap=false;$('score').textContent=kitchen.saved.toLocaleString();
+    }
     if(selectedGame==='puddles'){
       if(demoLanding>0){demoLanding=Math.max(0,demoLanding-dt);if(demoLanding===0)mudJump=true;}
       for(const event of puddleParty.update(dt,mudBodies,now,mudJump)){
@@ -268,7 +282,7 @@ function step(dt,now){
     spawnClock+=dt;const practice=phase==='ready',interval=practice?1.3:level().interval;
     if(selectedGame==='remix'){for(const target of remix.update(dt,round.time,H/W,playerZone(spawnCount).y,Math.random,source==='demo'?1:remixRoster.tracks.filter(p=>p.joined&&now-p.seen<=1500).length,round.duration)){if(targets.length<32)targets.push({...target,id:++targetId});}}
     if(selectedGame==='bubbles')for(const target of fairyGarden.update(dt,H/W,Math.max(0,28-targets.length)))targets.push({...target,id:++targetId});
-    if(selectedGame!=='puddles'&&selectedGame!=='bubbles'&&selectedGame!=='remix'&&selectedGame!=='pets'&&spawnClock>=interval&&targets.length<level().max+(config.hazards&&difficulty!=='easy'&&hazardClock>=4?1:0)){spawnClock=0;spawn(now,practice);}
+    if(selectedGame!=='kitchen'&&selectedGame!=='puddles'&&selectedGame!=='bubbles'&&selectedGame!=='remix'&&selectedGame!=='pets'&&spawnClock>=interval&&targets.length<level().max+(config.hazards&&difficulty!=='easy'&&hazardClock>=4?1:0)){spawnClock=0;spawn(now,practice);}
     if(selectedGame==='pets'){
       shakeCooldown=Math.max(0,shakeCooldown-dt);treeWobble=Math.max(0,treeWobble-dt);
       const bodies=players.map(p=>{const points=[11,12,23,24].map(i=>p.pose[i]);return {id:p.id,y:points.reduce((sum,v)=>sum+screenPoint(v).y,0)/4,height:Math.abs(screenPoint(p.pose[23]).y-screenPoint(p.pose[11]).y),confidence:Math.min(...points.map(v=>v.visibility??1))};});
@@ -311,8 +325,9 @@ function step(dt,now){
       if(!last||Math.hypot(h.x-last.x,h.y-last.y)>.001){if(!last&&h.prev&&now-h.prev.time<250)path.push({...h.prev});path.push({x:h.x,y:h.y,time:now,trailSlot:h.trailSlot??(h.id==='mouse'?0:Number(String(h.id).split(':')[1])%4)});swipeTrails.set(h.id,path.slice(-30));}
     }
   }
+  if(!active)kitchenTap=false;
   trailClock+=dt;
-  if(active&&!reduceMotion&&trailClock>.05){trailClock=0;for(const h of hands)particles.push({x:h.x*W,y:h.y*H,vx:(Math.random()-.5)*15,vy:12,life:0,ttl:.4,color:'#d79eea',r:2+Math.random()*2});}
+  if(selectedGame!=='kitchen'&&active&&!reduceMotion&&trailClock>.05){trailClock=0;for(const h of hands)particles.push({x:h.x*W,y:h.y*H,vx:(Math.random()-.5)*15,vy:12,life:0,ttl:.4,color:'#d79eea',r:2+Math.random()*2});}
   for(const p of particles){p.life+=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=100*dt;}particles=particles.filter(p=>p.life<p.ttl).slice(-200);
   slices.forEach(s=>{s.life+=dt;s.x+=s.vx*dt;s.y+=s.vy*dt;s.vy+=220*dt;});slices=slices.filter(s=>s.life<(s.ttl||.65));
   labels.forEach(l=>{l.life+=dt;l.y-=dt*40;});labels=labels.filter(l=>l.life<1.25);
@@ -320,7 +335,7 @@ function step(dt,now){
 
 function ellipse(x,y,rx,ry,fill){ctx.beginPath();ctx.ellipse(x,y,Math.max(0,rx),Math.max(0,ry),0,0,Math.PI*2);ctx.fillStyle=fill;ctx.fill();}
 function star(x,y,r,fill,angle=0){ctx.save();ctx.translate(x,y);ctx.rotate(angle);ctx.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,rr=i%2?r*.43:r;ctx.lineTo(Math.cos(a)*rr,Math.sin(a)*rr);}ctx.closePath();ctx.fillStyle=fill;ctx.fill();ctx.restore();}
-function background(t){if(selectedGame==='puddles'){drawPuddleScene(ctx,W,H,t);return;}
+function background(t){if(selectedGame==='kitchen'){drawKitchenBackground(ctx,W,H,art);return;}if(selectedGame==='puddles'){drawPuddleScene(ctx,W,H,t);return;}
   if(artReady('garden')){const img=art.garden;const scale=Math.max(W/img.naturalWidth,H/img.naturalHeight);ctx.drawImage(img,(W-img.naturalWidth*scale)/2,(H-img.naturalHeight*scale)/2,img.naturalWidth*scale,img.naturalHeight*scale);if(phase==='home'){const wash=ctx.createLinearGradient(0,0,W,0);wash.addColorStop(0,'#f8f5ffdd');wash.addColorStop(.5,'#f8f5ff99');wash.addColorStop(1,'#f8f5ff00');ctx.fillStyle=wash;ctx.fillRect(0,0,W,H);}return;}
 
   const g=ctx.createLinearGradient(0,0,W,H);g.addColorStop(0,'#e6f4ff');g.addColorStop(.55,'#eee5ff');g.addColorStop(1,'#c8f1dc');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
@@ -357,7 +372,7 @@ function drawBasket(h,front){
  ctx.restore();
 }
 function butterfly(x,y,t,index){if(artReady('atlas')){const flap=reduceMotion?1:.82+.18*Math.sin(t*9+index);ctx.save();ctx.translate(x,y);ctx.rotate(Math.sin(t*2+index)*.1);sprite('butterfly',0,0,65*flap,58);ctx.restore();return;}if(artReady('butterfly')){const flap=reduceMotion?1:.8+.2*Math.sin(t*9+index);ctx.save();ctx.translate(x,y);ctx.rotate(Math.sin(t*2+index)*.12);ctx.drawImage(art.butterfly,-32*flap,-22,64*flap,44);ctx.restore();return;}ctx.save();ctx.translate(x,y);const flap=reduceMotion?1:.7+.3*Math.sin(t*9+index);ctx.shadowColor='#d394ff';ctx.shadowBlur=12;for(const side of [-1,1]){ellipse(side*11*flap,-7,12*flap,14,index%2?'#6ddbc9':'#c2a0fa');ellipse(side*9*flap,9,9*flap,10,index%2?'#b6f5e2':'#ffb7d9');ellipse(side*13*flap,-9,4*flap,5,'#ffffffbb');}ctx.shadowBlur=0;ellipse(0,1,3,13,'#64517f');ctx.strokeStyle='#64517f';ctx.lineWidth=1.5;for(const side of [-1,1]){ctx.beginPath();ctx.moveTo(0,-9);ctx.quadraticCurveTo(side*3,-20,side*7,-18);ctx.stroke();}ctx.restore();}
-function handProp(h,t,index){const x=h.x*W,y=h.y*H;if(selectedGame==='bubbles'){butterfly(x,y,t,index);return;}if(isFruit()){ctx.save();ctx.shadowColor=selectedGame==='remix'?REMIX_TRAILS[h.trailSlot??0].color:'#6af9ff';ctx.shadowBlur=reduceMotion?0:18;ellipse(x,y,6,6,'#fffbea');ctx.restore();}}
+function handProp(h,t,index){if(selectedGame==='kitchen'){drawKitchenSwatter(ctx,W,H,art,h,t*1000,reduceMotion);return;}const x=h.x*W,y=h.y*H;if(selectedGame==='bubbles'){butterfly(x,y,t,index);return;}if(isFruit()){ctx.save();ctx.shadowColor=selectedGame==='remix'?REMIX_TRAILS[h.trailSlot??0].color:'#6af9ff';ctx.shadowBlur=reduceMotion?0:18;ellipse(x,y,6,6,'#fffbea');ctx.restore();}}
 function drawSwipeTrails(now){
  for(const path of swipeTrails.values())for(let i=1;i<path.length;i++){
   const a=path[i-1],b=path[i],fade=Math.max(0,1-(now-b.time)/(reduceMotion?130:500));
@@ -367,7 +382,7 @@ function drawSwipeTrails(now){
  }
 }
 
-function welcomeArt(t){if(selectedGame==='puddles'){drawPuddles(ctx,W,H,[{x:.76,foot:.65,width:.15}],t);ctx.font='80px sans-serif';ctx.fillText('🦆',W*.73,H*.6);return;}if(selectedGame!=='bubbles'&&W>=850){const x=W*.76,y=H*.39,r=Math.min(W*.07,H*.12);if(isFruit()){fruitArt(x-r*1.1,y-r*.6,r,0);fruitArt(x+r*.85,y+r*.4,r*.9,2);fruitArt(x-r*.8,y+r*1.5,r*.7,1);}else{petArt(x-r*.9,y-r*.4,r,'cat');petArt(x+r*.9,y+r*.6,r,'dog');}return;}
+function welcomeArt(t){if(selectedGame==='kitchen')return;if(selectedGame==='puddles'){drawPuddles(ctx,W,H,[{x:.76,foot:.65,width:.15}],t);ctx.font='80px sans-serif';ctx.fillText('🦆',W*.73,H*.6);return;}if(selectedGame!=='bubbles'&&W>=850){const x=W*.76,y=H*.39,r=Math.min(W*.07,H*.12);if(isFruit()){fruitArt(x-r*1.1,y-r*.6,r,0);fruitArt(x+r*.85,y+r*.4,r*.9,2);fruitArt(x-r*.8,y+r*1.5,r*.7,1);}else{petArt(x-r*.9,y-r*.4,r,'cat');petArt(x+r*.9,y+r*.6,r,'dog');}return;}
   const x=W*.75,y=H*.4,s=Math.min(W*.25,H*.38);
   if(W<850)return;
   ctx.save();ctx.translate(x,y);ctx.rotate(-.08);ctx.strokeStyle='#c7b5e244';ctx.lineWidth=1;ctx.setLineDash([4,9]);ctx.beginPath();ctx.ellipse(0,0,s*1.02,s*.8,0,0,Math.PI*2);ctx.stroke();ctx.restore();
@@ -395,6 +410,7 @@ function draw(now){const t=now/1000;background(t);if(selectedGame==='pets'&&phas
   visiblePlayers.forEach(p=>wearables(p,true,t));
   if(source!=='demo'&&lastResult&&now-lastResult<600){const r=imageRect();ctx.save();ctx.translate(r.x+r.w,r.y);ctx.scale(-1,1);ctx.globalAlpha=phase==='ended'?.35:1;ctx.drawImage(frameCanvas,0,0,r.w,r.h);ctx.restore();}
   visiblePlayers.forEach(p=>wearables(p,false,t));
+  if(selectedGame==='kitchen'){drawKitchenCounter(ctx,W,H,art);drawKitchenObjects(ctx,W,H,art,kitchen,reduceMotion);}
   if(selectedGame==='puddles'){
     if(source==='demo')for(const [i,b] of mudBodies.entries()){
       const lift=i===0&&demoLanding>0?Math.sin(demoLanding/.45*Math.PI)*H*.07:0;
@@ -408,57 +424,7 @@ function draw(now){const t=now/1000;background(t);if(selectedGame==='pets'&&phas
   for(const target of targets){if(target.launchDelay>0)continue;const x=target.x*W,y=target.y*H,r=target.r*H*(1+Math.sin(t*2+target.seed)*.025);if(target.treeDrop)treasureArt(x,y,r,target);else if(target.type==='cactus')cactus(x,y,r);else if(target.type==='apple'||target.type==='orange')fruitArt(x,y,r,target.fruit);else if(target.type==='fruit'){ctx.save();ctx.translate(x,y);ctx.rotate(target.remix&&!reduceMotion?target.rotation+target.spin*target.life:0);fruitArt(0,0,r,target.fruit);ctx.restore();}else if(target.type==='cat'||target.type==='dog')petArt(x,y,r,target.type);else bubble(x,y,r,target.color,target.type,Math.min(1,(target.ttl-target.life)/1.2));if(target.giant){ctx.save();ctx.strokeStyle='#fff3a6';ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,r*1.22,0,Math.PI*2);ctx.stroke();for(let i=0;i<3;i++){const a=i*Math.PI*2/3+(reduceMotion?0:t*.6);star(x+Math.cos(a)*r*.8,y+Math.sin(a)*r*.8,5,'#fff3ae');}ctx.restore();}}
   for(const s of slices){if(s.remix){ctx.save();ctx.globalAlpha=Math.min(1,(1.1-s.life)*3);drawJuicyHalf(ctx,s,reduceMotion);ctx.restore();continue;}ctx.save();ctx.globalAlpha=1-s.life/.65;ctx.translate(s.x,s.y);ctx.rotate(s.angle);ctx.beginPath();ctx.rect(-s.r*1.5,s.side<0?-s.r*1.5:s.offset,s.r*3,s.side<0?s.r*1.5+s.offset:s.r*1.5-s.offset);ctx.clip();ctx.rotate(-s.angle);fruitArt(0,0,s.r,s.fruit);ctx.restore();}
   for(const pop of popRings){ctx.save();ctx.globalAlpha=1-pop.life/.65;const radius=pop.r*(1+pop.life*(reduceMotion?.35:1.8));ctx.lineWidth=3*(1-pop.life/.65)+1;ctx.strokeStyle='#fff9e9';ctx.beginPath();ctx.arc(pop.x,pop.y,radius,0,Math.PI*2);ctx.stroke();ctx.strokeStyle=pop.color;ctx.lineWidth=2;ctx.beginPath();ctx.arc(pop.x,pop.y,radius*1.16,0,Math.PI*2);ctx.stroke();for(let i=0;i<8;i++){const a=i*Math.PI/4;star(pop.x+Math.cos(a)*radius,pop.y+Math.sin(a)*radius,5*(1-pop.life/.65),'#fff3ab',a+pop.life);}ctx.restore();}
-  for(const [i,p] of particles.entries()){ctx.globalAlpha=1-p.life/p.ttl;if(i%4===0&&artReady('atlas'))sprite('sparkles',p.x,p.y,p.r*5);else ellipse(p.x,p.y,p.r,p.r,p.color);}ctx.globalAlpha=1;
-  for(const l of labels){ctx.globalAlpha=Math.min(1,(1.25-l.life)*2);ctx.font='800 38px Outfit,sans-serif';ctx.textAlign='center';ctx.lineWidth=6;ctx.lineJoin='round';ctx.strokeStyle='#503376';ctx.strokeText(l.text,l.x,l.y);ctx.fillStyle='#fff3a4';ctx.fillText(l.text,l.x,l.y);}ctx.globalAlpha=1;ctx.textAlign='left';
-  if(isFruit())drawSwipeTrails(now);
-  if(selectedGame==='pets'){
-    for(const net of treeNets)drawNet(net);
-    for(const pet of caughtPets){const points=netPoints(pet.net,W,H),mid=points[6],ease=Math.min(1,pet.life/.4);
-      const x=pet.x*W*(1-ease)+mid.x*ease,y=pet.y*H*(1-ease)+(mid.y-pet.r*H*.3)*ease;
-      ctx.save();ctx.globalAlpha=Math.min(1,(2.4-pet.life)/.6);treasureArt(x,y,pet.r*H,pet);ctx.restore();
-    }
-  }else hands.forEach((h,i)=>handProp(h,t,i));
-  if(previewRewards){ctx.font='600 13px sans-serif';ctx.fillStyle='#644c85';ctx.textAlign='center';ctx.fillText('REWARD PREVIEW · score unchanged',W/2,35);ctx.textAlign='left';}
-  if(source==='demo'){ctx.font='500 12px "DM Sans",sans-serif';ctx.fillStyle='#88749c';ctx.textAlign='center';ctx.fillText(selectedGame==='puddles'?'PRETEND PLAYERS · Tap Jump! or press Space · Camera mode uses your real cutouts':selectedGame==='pets'?'Move pointer or fingers for net · Jump! button / Space drops treasures':'MOUSE / TOUCH · Tap or swipe to play',W/2,H-145);ctx.textAlign='left';}
-}
-function diagnosticData(){return {build:BUILD,source,state:phase,game:selectedGame,difficulty,mode,model:'MediaPipe Pose Landmarker Lite / tasks-vision 0.10.21',delegate,players:source==='demo'?'simulated':players.length,hands:hands.length,cutout:sessionConfig.cutout,processing:sessionConfig.quality,inferenceMs:Math.round(inferMs),trackingFPS:trackFPS,renderFPS,frameAgeMs:lastResult?Math.round(performance.now()-lastResult):null,cameraSize:source==='camera'?`${video.videoWidth}×${video.videoHeight}`:null,browser:navigator.userAgent,secureContext:window.isSecureContext,lastError,privacy:'No camera frames recorded or uploaded. No video filename included.'};}
-function updateDiagnostics(){$('diagnostics').textContent=JSON.stringify(diagnosticData(),null,2);}
-$('copy-diagnostics').onclick=async()=>{const text=JSON.stringify(diagnosticData(),null,2);try{await navigator.clipboard.writeText(text);$('copy-diagnostics').textContent='Copied!';setTimeout(()=>$('copy-diagnostics').textContent='Copy diagnostics',2000);}catch{$('diagnostics-copy').hidden=false;$('diagnostics-copy').value=text;$('diagnostics-copy').select();}};
-function loop(now){const dt=Math.min((now-lastTick)/1000,.1);lastTick=now;renderFrames++;requestFrame(now);step(dt,now);draw(now);if(now-fpsSince>1000){trackFPS=Math.round(frameCount*1000/(now-fpsSince));renderFPS=Math.round(renderFrames*1000/(now-fpsSince));frameCount=renderFrames=0;fpsSince=now;if($('settings').open)updateDiagnostics();}requestAnimationFrame(loop);}
-setMode('easy');setPlayers(1);updateRewards();mainMenu();resize();requestAnimationFrame(loop);
-
-function drawTree(t){
- const wobble=treeWobble>0?Math.sin(t*24)*treeWobble*.055:0;
- ellipse(W*.5,H*.935,W*.16,H*.018,'#526c4930');
- ctx.save();ctx.translate(W*.5,H*.94);ctx.rotate(wobble);
- // Keep the upper leaf clusters behind the spawn band (11–16% of the screen).
- if(artReady('tree'))ctx.drawImage(art.tree,-W*.80,-H*1.10,W*1.60,H*1.10);
- else{ctx.strokeStyle='#b18a62';ctx.lineWidth=Math.max(15,W*.028);ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(0,-H*.94);ctx.stroke();for(let i=0;i<5;i++)ellipse((i-2)*W*.23,-H*(.91+(i%2)*.09),W*.32,H*.34,['#a4dbad','#bce6b4','#85cfa7'][i%3]);}
- for(const item of treeItems){const size=item.r*H*(.35+item.shown*.65);ctx.save();ctx.globalAlpha=.25+item.shown*.75;const x=(item.x-.5)*W,y=item.y*H-H*.94;treasureArt(x,y,size,item);ctx.restore();}
- ctx.restore();ctx.save();ctx.font='700 '+Math.max(12,Math.min(21,W*.019))+'px sans-serif';ctx.textAlign='center';ctx.fillStyle='#345c47';ctx.fillText(source==='demo'?'Tap Jump! to grow, then drop':'JUMP to grow, then drop!',W*.5,H*.70);ctx.fillText('EVERYONE: spread hands to catch',W*.5,H*.75);ctx.restore();
-}
-function treasureArt(x,y,r,item){
- const cellIndex={squirrel:0,pear:1,peach:2,cherries:3}[item.type];
- if(cellIndex!==undefined){
-  if(artReady('treasures')){const cell=art.treasures.naturalWidth/2;ctx.drawImage(art.treasures,(cellIndex%2)*cell,Math.floor(cellIndex/2)*cell,cell,cell,x-r*1.35,y-r*1.35,r*2.7,r*2.7);}
-  else{ctx.save();ctx.font=r*1.7+'px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText({squirrel:'🐿️',pear:'🍐',peach:'🍑',cherries:'🍒'}[item.type],x,y);ctx.restore();}
- }else if(item.type==='cat'||item.type==='dog')petArt(x,y,r,item.type);else fruitArt(x,y,r,item.fruit);
-}
-function drawNet(net){
- const points=netPoints(net,W,H),a=points[0],b=points.at(-1),span=Math.hypot(b.x-a.x,b.y-a.y);
- const outline=()=>{ctx.beginPath();ctx.moveTo(a.x,a.y);for(const p of points)ctx.lineTo(p.x,p.y);ctx.closePath();};
- ctx.save();ctx.lineJoin='round';ctx.lineCap='round';outline();
- const fabric=ctx.createLinearGradient(0,Math.min(a.y,b.y),0,Math.max(...points.map(p=>p.y)));
- fabric.addColorStop(0,'#fff4ce12');fabric.addColorStop(1,'#cfb88955');ctx.fillStyle=fabric;ctx.fill();
- ctx.save();ctx.clip();
- const minX=Math.min(a.x,b.x)-20,maxX=Math.max(a.x,b.x)+20,minY=Math.min(a.y,b.y)-20,maxY=Math.max(...points.map(p=>p.y))+20;
- const mesh=Math.max(12,Math.min(22,span/14));
- for(const direction of [-1,1])for(let x=minX-(maxY-minY);x<maxX+(maxY-minY);x+=mesh){
-  ctx.beginPath();ctx.moveTo(x,minY);ctx.lineTo(x+direction*(maxY-minY)*.7,maxY);
-  ctx.strokeStyle='#63534470';ctx.lineWidth=2.6;ctx.stroke();ctx.strokeStyle='#f1dfb7';ctx.lineWidth=1.1;ctx.stroke();
- }
- ctx.restore();outline();ctx.strokeStyle='#66503c';ctx.lineWidth=6;ctx.stroke();ctx.strokeStyle='#caa36a';ctx.lineWidth=4;ctx.stroke();ctx.setLineDash([3,5]);ctx.strokeStyle='#ffedbf';ctx.lineWidth=1.6;ctx.stroke();ctx.setLineDash([]);
- for(const p of [a,b]){ctx.save();ctx.translate(p.x,p.y);ctx.rotate(-.25);ctx.shadowColor='#3b2d3940';ctx.shadowBlur=4;ctx.fillStyle='#93633d';ctx.beginPath();ctx.roundRect(-7,-17,14,34,5);ctx.fill();ctx.shadowBlur=0;ctx.strokeStyle='#e5bf88';ctx.lineWidth=2;for(let i=-10;i<=10;i+=5){ctx.beginPath();ctx.moveTo(-5,i);ctx.lineTo(5,i+2);ctx.stroke();}ctx.restore();}
+  for(const [i,p] of particles.entries()){ctx.globalAlpha=1-p.life/p.ttl;if(i%4===0&&artReady('atlas'))sprite('sparkles',p.x,p.y,p.r*5);else ellipse(p.x,p.y,p.r,p.r,p.color);}ctx…1526 tokens truncated…3b2d3940';ctx.shadowBlur=4;ctx.fillStyle='#93633d';ctx.beginPath();ctx.roundRect(-7,-17,14,34,5);ctx.fill();ctx.shadowBlur=0;ctx.strokeStyle='#e5bf88';ctx.lineWidth=2;for(let i=-10;i<=10;i+=5){ctx.beginPath();ctx.moveTo(-5,i);ctx.lineTo(5,i+2);ctx.stroke();}ctx.restore();}
  ctx.restore();
 }
 

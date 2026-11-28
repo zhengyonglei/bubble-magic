@@ -35,3 +35,24 @@ html:fullscreen,html.expanded-play{overflow:hidden}
 @media(max-width:600px){.top-note{display:none}.topbar{padding:0 8px;gap:6px}#fullscreen span,#sound span{font-size:10px}.icon-btn{padding:6px}.brand{max-width:100px}}
 
 .duration-picker{display:flex;align-items:center;justify-content:center;gap:12px;font-size:14px;margin:12px 0}.duration-picker select{width:auto;margin:0;padding:8px 12px}
+
+/* Kitchen keeps the foreground food unobstructed and matches the concept's warm HUD. */
+.kitchen-icon{width:100px;background:url('./assets/kitchen-sprites-v1.png') 0 0/300% 300% no-repeat}
+.kitchen-card{background:linear-gradient(145deg,#fff7db,#d7eddf);border-color:#d3bb85}
+.kitchen-mode .welcome{padding:24px;background:#fff9edee;border:2px solid #e3c891;border-radius:28px;box-shadow:0 12px 50px #704c3c33}
+.kitchen-mode.in-session .reward-rail{display:none}
+.kitchen-mode.in-session .play-controls{bottom:12px;z-index:5}
+.kitchen-mode.in-session .play-controls button{background:#fff5dbe8;border-color:#caae7b;color:#6b432d}
+.kitchen-mode.in-session .score-panel,.kitchen-mode.in-session .round-panel{background:#fff7deed;border:3px solid #d3b77c;box-shadow:0 4px 0 #78513b30;border-radius:24px}
+.kitchen-mode.in-session .score-panel{min-width:140px;padding:10px 20px}
+.kitchen-mode.in-session .score-panel strong{color:#267f78;font-weight:800;font-size:48px}
+.kitchen-mode.in-session .score-panel .eyebrow{color:#74482e}
+.kitchen-mode.in-session .round-panel{padding:8px 16px}
+.kitchen-mode.in-session .round-panel .timer{color:#267f78;font-weight:800;margin:2px 0}
+.kitchen-mode.in-session .sky-label{top:20px;left:50%;right:auto;transform:translateX(-50%);z-index:3;font:800 clamp(22px,3.7vw,48px) Outfit,sans-serif;letter-spacing:-1px;color:#fff5d7;text-shadow:3px 3px 0 #78412a,-2px -2px 0 #78412a,2px -2px 0 #78412a,-2px 2px 0 #78412a;white-space:nowrap}
+.kitchen-mode.in-session .ready-bar{bottom:32%;min-width:0;width:600px}
+.kitchen-mode.in-session #source-badge{display:none}
+.kitchen-mode.in-session .hud{top:16px;left:18px;right:18px}
+@media(max-width:700px){.kitchen-mode.in-session .sky-label{top:130px;font-size:25px}.kitchen-mode.in-session .score-panel{min-width:110px;padding:8px}.kitchen-mode.in-session .score-panel strong{font-size:32px}.kitchen-mode.in-session .round-panel{max-width:46%;font-size:11px}.kitchen-mode .welcome{padding:18px;width:92%}.kitchen-mode.in-session .play-controls{bottom:6px}}
+.kitchen-mode.in-session .sky-label{background:transparent;padding:0}
+.kitchen-mode.in-session .timer>span{color:#a57f46}

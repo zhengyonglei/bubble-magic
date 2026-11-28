@@ -1,0 +1,17 @@
+<!doctype html><meta charset="utf-8"><title>Kitchen Chaos — production artwork validation</title>
+<style>body{margin:0;background:#faf3df;font:15px system-ui;color:#62402a}header{padding:10px 20px;display:flex;gap:20px;align-items:center}canvas{width:min(100vw,calc((100vh - 58px)*16/9));height:auto;display:block;margin:auto}button{padding:8px 16px}</style>
+<header><b>VISUAL QA · Synthetic camera fixture, not live tracking</b><button id="scene">Reset scene</button><button id="mess">Smash cake</button><span>Production sprites, renderer and physics</span></header><canvas id="canvas" width="1280" height="720"></canvas>
+<script type="module">
+import {KitchenChaos,drawKitchenBackground,drawKitchenCounter,drawKitchenObjects,drawKitchenSwatter} from '../kitchen-chaos.js';
+const c=document.querySelector('canvas').getContext('2d'),art={};
+for(const [key,path] of Object.entries({kitchen:'../assets/kitchen-background-v1.jpg',kitchenSprites:'../assets/kitchen-sprites-v1.png',swatters:'../assets/kitchen-swatters-v1.png',family:'./fixtures/kitchen-family-synthetic.png'})){const img=new Image();img.src=path;await img.decode();art[key]=img;}
+let k;function reset(){k=new KitchenChaos(()=>.5);for(let i=0;i<5;i++)k.spawn();for(const [i,b] of k.bugs.entries()){b.x=[.12,.27,.79,.86,.5][i];b.y=[.34,.77,.81,.3,.62][i];if(i===0||i===3){b.kind=0;b.state='carry';k.food[b.food].state='carried';}}k.nextBug=100;}
+reset();document.querySelector('#scene').onclick=reset;document.querySelector('#mess').onclick=()=>{k.food[5].state='smashed';k.food[5].wait=4;k.splash(k.food[5].x,k.food[5].y,8);};
+let last=performance.now();function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;k.update(dt,[],now,1280/720,3);
+ drawKitchenBackground(c,1280,720,art);c.drawImage(art.family,0,80,1280,640);drawKitchenCounter(c,1280,720,art);drawKitchenObjects(c,1280,720,art,k);
+ for(const [i,p] of [[.15,.76],[.45,.79],[.9,.6]].entries())drawKitchenSwatter(c,1280,720,art,{x:p[0],y:p[1],trailSlot:i,prev:{x:p[0]-.02,y:p[1],time:now-16}},now);
+ c.textAlign='center';c.font='900 42px system-ui';c.strokeStyle='#78412a';c.lineWidth=7;c.strokeText('Kitchen Chaos',640,60);c.fillStyle='#fff3ce';c.fillText('Kitchen Chaos',640,60);
+ for(const [x,label,value] of [[20,'FOOD SAVED','12'],[1080,'TIME','2:34']]){c.fillStyle='#fff4d6';c.strokeStyle='#bc9a62';c.lineWidth=3;c.beginPath();c.roundRect(x,18,180,95,20);c.fill();c.stroke();c.fillStyle='#71472e';c.font='700 15px system-ui';c.fillText(label,x+90,45);c.fillStyle='#237e75';c.font='900 40px system-ui';c.fillText(value,x+90,90);}
+ requestAnimationFrame(frame);}
+requestAnimationFrame(frame);
+</script>

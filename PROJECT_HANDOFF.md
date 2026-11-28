@@ -104,3 +104,14 @@ Validation: npm run check and 125 tests passing; browser demo verified menu, jum
 
 ## Shared puddle update — 0.16.1
 Replaced separate player puddles with one stationary, nearly full-width pool. Added rolling hills, a yellow house with red roof, windows and a winding path. Six rotating splash physics profiles vary fans, fountains, lateral spray, large blobs, fine droplets and twin jets; scalloped splash sheets and spinning droplet shapes add variety. Directed teammate mud still attaches only on arrival. Existing particle caps, small-jump detection, scoring and cutouts are preserved. Browser preview verified pool/house composition and scoring without console errors; 131 tests pass.
+
+## Kitchen Chaos — 0.17.0
+New camera party game with automatic joining up to four people, shared food saves, 1/2/3/5 minute rounds, music, fullscreen, and mouse/touch fallback. Original games preserved.
+
+Production AI artwork closely follows the approved concept: detailed mint/cream kitchen, warm wooden island, funny blue fly, caramel cockroach, red ant, six foods and four colored swatters. PNG atlas transparency was cleaned through imagegen. Prompts/provenance: assets/kitchen-generation.txt.
+
+Draw order is kitchen, camera cutouts, foreground counter at 68.4% screen height, food/bugs/effects, then tracked swatters. The counter is redrawn from the exact same background crop, so there is no seam and no camera body can appear in front of it. Paddle center is also the hit-test center; handles extend down from that point. Kitchen hides the bottom wardrobe rail to leave the countertop unobstructed; earned wardrobe still appears on tracked people.
+
+Simulation: bug reserves one snack, approaches, carries it toward its entry edge, and registers theft only after exiting. A swat saves a snack for +10 and sends the bug away with dizzy stars. Carried food visibly arcs home. Food can be squashed with crumbs, jam or spaghetti, without a point penalty; it replenishes after four seconds. Bugs and food never double-score from simultaneous hands. Fresh hand motion is required; direct mouse/touch taps work. Main HUD displays food saved, plus swatted/stolen/mess totals; results show points and saved snacks. All state resets on replay and gameplay freezes when paused or players are absent.
+
+Validation: 140 automated tests passing plus syntax checks. Browser mouse demo played: swatting saves food, food smashing increments messes; no console errors. tests/kitchen-visual.html uses actual production art/renderers with an explicitly labelled synthetic family cutout (not live tracking) to compare with the concept. Kitchen, food, bug polish and foreground layering checked at 1280x720. Screenshots saved to workspace outputs/kitchen-gameplay.jpg and outputs/kitchen-visual-qa.jpg. Camera/HDMI latency and physical reach still need laptop verification.

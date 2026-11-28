@@ -8,6 +8,7 @@ import * as fairyModule from '../bubble-fairies.js';
 import * as remixModule from '../fruit-remix.js';
 import * as tree from '../tree-game.js';
 import * as puddles from '../puddle-party.js';
+import * as kitchenModule from '../kitchen-chaos.js';
 import {GardenMusic} from '../music.js';
 // Execute the production update loop with synthetic input and a minimal DOM, without a camera.
 function game(){
@@ -15,7 +16,7 @@ function game(){
  const element=()=>({textContent:'',hidden:false,open:false,checked:false,dataset:{},classList:{toggle(){},add(){},remove(){}},setAttribute(){},removeAttribute(){},focus(){},pause(){},load(){},getContext:()=>ctx,getBoundingClientRect:()=>({left:0,top:0,width:1000,height:600}),querySelector:()=>element()});
  const node=id=>{if(!nodes.has(id))nodes.set(id,element());return nodes.get(id);};
  const rewards=[5,15,30].map(n=>{const e=element();e.dataset.reward=n;const progress=element(),small=element();e.querySelector=q=>q==='progress'?progress:small;return e;});
- const events={};const sandbox={...puddles,...fairyModule,...remixModule,...tree,GardenMusic,...core,...modes,URL,Image:class{},ResizeObserver:class{observe(){}},performance:{now:()=>0},devicePixelRatio:1,matchMedia:()=>({matches:false}),requestAnimationFrame(){},setTimeout(){},clearTimeout(){},window:{addEventListener(){}},document:{documentElement:element(),hidden:false,getElementById:node,createElement:element,querySelector:node,querySelectorAll:q=>q==='[data-reward]'?rewards:[],addEventListener(type,fn){events[type]=fn;}}};
+ const events={};const sandbox={...kitchenModule,...puddles,...fairyModule,...remixModule,...tree,GardenMusic,...core,...modes,URL,Image:class{},ResizeObserver:class{observe(){}},performance:{now:()=>0},devicePixelRatio:1,matchMedia:()=>({matches:false}),requestAnimationFrame(){},setTimeout(){},clearTimeout(){},window:{addEventListener(){}},document:{documentElement:element(),hidden:false,getElementById:node,createElement:element,querySelector:node,querySelectorAll:q=>q==='[data-reward]'?rewards:[],addEventListener(type,fn){events[type]=fn;}}};
  vm.createContext(sandbox);
  const source=readFileSync(new URL('../app.js',import.meta.url),'utf8').replace(/^import .*;\r?\n/gm,'').replaceAll('import.meta.url',JSON.stringify(new URL('../app.js',import.meta.url).href));
  vm.runInContext(source,sandbox);
@@ -192,4 +193,18 @@ test('puddle camera starts with torso visible even when hands are hidden, and sc
  g.run(`for(const [time,dy] of [[6000,0],[6100,-.04],[6200,-.05],[6300,-.03],[6400,0],[6500,0]]){lastResult=time;updatePlayers([pose.map(p=>({...p,y:p.y+dy}))],time);step(.1,time);draw(time);}`);
  assert.equal(g.run('round.score'),10);
  g.run('step(.1,7300)');const time=g.run('round.time');g.run('step(.1,7400)');assert.equal(g.run('round.time'),time);
+});
+
+test('Kitchen production loop saves snacks, pauses all gameplay, finishes and resets',()=>{
+ const g=game();g.run("chooseGame('kitchen');baseSession('demo');startRound();pointer={x:.4,y:.45,active:true};mousePrev={x:.37,y:.45,time:950};previousActive=true;kitchen.nextBug=100;kitchen.food[0].state='carried';kitchen.bugs=[{id:99,kind:0,x:.4,y:.45,r:.06,side:1,food:0,state:'carry',life:0,speed:.07,seed:0}];step(.01,1000);draw(1000);");
+ assert.equal(g.run('round.score'),10);assert.equal(g.run('kitchen.saved'),1);assert.equal(Number(g.nodes.get('score').textContent),1);assert.equal(g.run('targets.length'),0);
+ const clock=g.run('kitchen.clock');g.run('manualPause=true;step(1,2000)');assert.equal(g.run('kitchen.clock'),clock);
+ g.run('manualPause=false;pointer.active=false;for(let i=0;i<610;i++){step(.1,2100+i*100);draw(2100+i*100);}');assert.equal(g.run('phase'),'ended');assert.match(g.nodes.get('final-rewards').textContent,/snacks saved/);
+ g.run('startRound()');assert.equal(g.run('kitchen.saved'),0);assert.equal(g.run('kitchen.stolen'),0);assert.equal(g.run('kitchen.stains.length'),0);
+});
+test('Kitchen auto joins four players and preserves the manual player preference',()=>{
+ const g=game();g.run("setPlayers(2);chooseGame('kitchen');baseSession('camera');startRound();");assert.equal(g.run('sessionConfig.players'),4);assert.equal(g.run('config.players'),2);assert.equal(g.run('autoPlayers()'),true);assert.equal(g.nodes.get('player-picker').hidden,true);
+});
+test('Kitchen renders every bug, food, swatter, rescue and mess with loaded production art',()=>{
+ const g=game();g.run("chooseGame('kitchen');baseSession('demo');startRound();for(const img of Object.values(art)){img.complete=true;img.naturalWidth=900;img.naturalHeight=900;}for(let i=0;i<3;i++)kitchen.spawn();kitchen.splash(.5,.8,7);kitchen.effects.push({kind:'rescue',food:3,x:.4,y:.5,toX:.3,toY:.85,life:.2});pointer={x:.3,y:.7,active:true};step(.01,1000);draw(1000);");
 });
