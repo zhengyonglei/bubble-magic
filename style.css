@@ -56,3 +56,10 @@ html:fullscreen,html.expanded-play{overflow:hidden}
 @media(max-width:700px){.kitchen-mode.in-session .sky-label{top:130px;font-size:25px}.kitchen-mode.in-session .score-panel{min-width:110px;padding:8px}.kitchen-mode.in-session .score-panel strong{font-size:32px}.kitchen-mode.in-session .round-panel{max-width:46%;font-size:11px}.kitchen-mode .welcome{padding:18px;width:92%}.kitchen-mode.in-session .play-controls{bottom:6px}}
 .kitchen-mode.in-session .sky-label{background:transparent;padding:0}
 .kitchen-mode.in-session .timer>span{color:#a57f46}
+
+/* Show one startup state even when the module fails before initialization. */
+.booting #suite-menu,.booting #welcome,.booting .reward-rail,.booting .sky-label{visibility:hidden}
+.booting .topbar nav{visibility:hidden}
+.boot-panel{position:absolute;z-index:10;left:50%;top:12%;transform:translateX(-50%);width:min(560px,90%);padding:28px;background:#fffdf5;border:2px solid #d9cce9;border-radius:24px;box-shadow:0 12px 50px #55447722;text-align:center}
+.boot-panel h2{margin:0 0 12px}.boot-panel p{font-size:15px}.boot-panel a{display:inline-block;text-decoration:none;margin:8px}.boot-panel small{display:block;margin-top:14px;color:#77668c}.boot-panel pre{text-align:left;max-height:30vh;overflow:auto;font-size:11px}
+#suite-menu{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}

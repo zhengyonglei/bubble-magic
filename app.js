@@ -1,17 +1,17 @@
-import {KitchenChaos,drawKitchenBackground,drawKitchenCounter,drawKitchenObjects,drawKitchenSwatter} from './kitchen-chaos.js?v=0.17.0';
-import {PuddleParty,puddleBodies,drawPuddleScene,drawPuddles,drawPuddleEffects} from './puddle-party.js?v=0.17.0';
-import {FairyGarden,moveFairyBubble,splitGiant} from './bubble-fairies.js?v=0.17.0';
-import {FruitRemix,drawJuicyHalf,remixSliceSound,RemixRoster,REMIX_TRAILS} from './fruit-remix.js?v=0.17.0';
-import {playerNets,JumpTracker,netPoints,netContact,treeDrop,advanceTree} from './tree-game.js?v=0.17.0';
-import {GardenMusic} from './music.js?v=0.17.0';
-import {LEVELS,GAMES,isHazard,moveTarget,canSlice,bubbleSize,swipeCut,fruitSize,basketContact,basketGeometry,playerBaskets,crownGeometry,fruitLaunch} from './game-modes.js?v=0.17.0';
+import {KitchenChaos,drawKitchenBackground,drawKitchenCounter,drawKitchenObjects,drawKitchenSwatter} from './kitchen-chaos.js?v=0.17.1';
+import {PuddleParty,puddleBodies,drawPuddleScene,drawPuddles,drawPuddleEffects} from './puddle-party.js?v=0.17.1';
+import {FairyGarden,moveFairyBubble,splitGiant} from './bubble-fairies.js?v=0.17.1';
+import {FruitRemix,drawJuicyHalf,remixSliceSound,RemixRoster,REMIX_TRAILS} from './fruit-remix.js?v=0.17.1';
+import {playerNets,JumpTracker,netPoints,netContact,treeDrop,advanceTree} from './tree-game.js?v=0.17.1';
+import {GardenMusic} from './music.js?v=0.17.1';
+import {LEVELS,GAMES,isHazard,moveTarget,canSlice,bubbleSize,swipeCut,fruitSize,basketContact,basketGeometry,playerBaskets,crownGeometry,fruitLaunch} from './game-modes.js?v=0.17.1';
 import {Round,REWARDS,clamp,handHits,rewardLevel,matchPoses} from './game-core.js?v=0.12.0';
 const $=id=>document.getElementById(id);
 const canvas=$('game'),ctx=canvas.getContext('2d'),video=$('input-video');
 const frameCanvas=document.createElement('canvas'),frameCtx=frameCanvas.getContext('2d');
 const maskCanvas=document.createElement('canvas'),maskCtx=maskCanvas.getContext('2d');
 const capture=document.createElement('canvas'),captureCtx=capture.getContext('2d');
-const BUILD='0.17.0';
+const BUILD='0.17.1';
 const autoPlayers=(id=selectedGame)=>id==='remix'||id==='bubbles'||id==='puddles'||id==='kitchen';
 const isFruit=()=>selectedGame==='fruit'||selectedGame==='remix';
 let fairyGarden=new FairyGarden();
@@ -53,7 +53,7 @@ function toast(text){clearTimeout(toastTimer);$('toast').textContent=text;$('toa
 function setMode(value){difficulty=value;mode=value==='easy'?'gentle':'challenge';config.hazards=selectedGame==='fruit'&&value!=='easy';$('hazards').checked=config.hazards;$('hazards').disabled=value==='easy'||selectedGame==='pets';$('level-note').textContent=value==='easy'?'Easy: no cacti. Try Medium or Hard for obstacles.':'Cacti appear during scored rounds, even with one player.';document.querySelectorAll('[data-mode]').forEach(button=>{const selected=button.dataset.mode===value;button.classList.toggle('active',selected);button.setAttribute('aria-pressed',String(selected));});}
 document.querySelectorAll('[data-mode]').forEach(button=>button.onclick=()=>setMode(button.dataset.mode));
 function chooseGame(id){selectedGame=id;$('stage').classList.toggle('kitchen-mode',id==='kitchen');document.querySelector('.score-panel .eyebrow').textContent=id==='kitchen'?'FOOD SAVED':'SHARED SCORE';$('welcome-tip').textContent=(autoPlayers(id)?'Up to 4 players':'1–2 players')+' · Choose 1–5 minute rounds';$('player-picker').hidden=autoPlayers(id);$('player-setting').hidden=autoPlayers(id);$('auto-players').hidden=!autoPlayers(id);$('auto-players').textContent=id==='remix'?'Up to 4 players · Step into view to join. Cyan circles · Coral diamonds · Gold stars · Violet crosses':'Up to 4 players · Step into view to join. Pop and earn rewards together!';$('hazard-setting').hidden=id!=='fruit';document.querySelectorAll('[data-mode]').forEach(b=>{b.querySelector('small').innerHTML=({easy:'Few & slow<br>No obstacles',medium:id==='pets'?'More & faster<br>More treasures':'More & faster<br>A few cacti',hard:id==='pets'?'Lots & speedy<br>More treasures':'Lots & speedy<br>More cacti'})[b.dataset.mode];});if(id==='pets'){setPlayers(2);setMode('easy');}if(id==='bubbles'||id==='remix'||id==='puddles'||id==='kitchen')setMode('easy');document.querySelector('.mode-picker').hidden=id!=='fruit';$('level-note').hidden=id!=='fruit';$('demo').textContent='Play with mouse or touch';if(id==='puddles')$('auto-players').textContent='Up to 4 players · Small jumps count · Land to splash your friends!';if(id==='kitchen')$('auto-players').textContent='Up to 4 cooks · Swat the thieves · Making a mess is part of the fun!';$('suite-menu').hidden=true;$('welcome').hidden=false;$('welcome-title').textContent=GAMES[id].title;$('game-description').textContent=GAMES[id].description;canvas.setAttribute('aria-label',GAMES[id].title+' play area. Move your pointer in mouse demo.');document.querySelector('.sky-label').textContent=GAMES[id].title;}
-function mainMenu(){home();$('stage').classList.toggle('kitchen-mode',false);document.querySelector('.sky-label').textContent='PLAY GARDEN';$('welcome').hidden=true;$('suite-menu').hidden=false;}
+function mainMenu(){home();$('stage').classList.toggle('kitchen-mode',false);document.querySelector('.sky-label').textContent='PLAY GARDEN';$('welcome').hidden=true;$('suite-menu').hidden=false;$('suite-menu').scrollTop=0;}
 document.querySelectorAll('[data-game]').forEach(button=>button.onclick=()=>chooseGame(button.dataset.game));$('all-games').onclick=mainMenu;$('choose-game').onclick=mainMenu;
 function setPlayers(n){config.players=Number(n);$('players').value=String(n);document.querySelectorAll('[data-players]').forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.players)===config.players)));}
 document.querySelectorAll('[data-players]').forEach(b=>b.onclick=()=>setPlayers(b.dataset.players));
@@ -424,7 +424,57 @@ function draw(now){const t=now/1000;background(t);if(selectedGame==='pets'&&phas
   for(const target of targets){if(target.launchDelay>0)continue;const x=target.x*W,y=target.y*H,r=target.r*H*(1+Math.sin(t*2+target.seed)*.025);if(target.treeDrop)treasureArt(x,y,r,target);else if(target.type==='cactus')cactus(x,y,r);else if(target.type==='apple'||target.type==='orange')fruitArt(x,y,r,target.fruit);else if(target.type==='fruit'){ctx.save();ctx.translate(x,y);ctx.rotate(target.remix&&!reduceMotion?target.rotation+target.spin*target.life:0);fruitArt(0,0,r,target.fruit);ctx.restore();}else if(target.type==='cat'||target.type==='dog')petArt(x,y,r,target.type);else bubble(x,y,r,target.color,target.type,Math.min(1,(target.ttl-target.life)/1.2));if(target.giant){ctx.save();ctx.strokeStyle='#fff3a6';ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,r*1.22,0,Math.PI*2);ctx.stroke();for(let i=0;i<3;i++){const a=i*Math.PI*2/3+(reduceMotion?0:t*.6);star(x+Math.cos(a)*r*.8,y+Math.sin(a)*r*.8,5,'#fff3ae');}ctx.restore();}}
   for(const s of slices){if(s.remix){ctx.save();ctx.globalAlpha=Math.min(1,(1.1-s.life)*3);drawJuicyHalf(ctx,s,reduceMotion);ctx.restore();continue;}ctx.save();ctx.globalAlpha=1-s.life/.65;ctx.translate(s.x,s.y);ctx.rotate(s.angle);ctx.beginPath();ctx.rect(-s.r*1.5,s.side<0?-s.r*1.5:s.offset,s.r*3,s.side<0?s.r*1.5+s.offset:s.r*1.5-s.offset);ctx.clip();ctx.rotate(-s.angle);fruitArt(0,0,s.r,s.fruit);ctx.restore();}
   for(const pop of popRings){ctx.save();ctx.globalAlpha=1-pop.life/.65;const radius=pop.r*(1+pop.life*(reduceMotion?.35:1.8));ctx.lineWidth=3*(1-pop.life/.65)+1;ctx.strokeStyle='#fff9e9';ctx.beginPath();ctx.arc(pop.x,pop.y,radius,0,Math.PI*2);ctx.stroke();ctx.strokeStyle=pop.color;ctx.lineWidth=2;ctx.beginPath();ctx.arc(pop.x,pop.y,radius*1.16,0,Math.PI*2);ctx.stroke();for(let i=0;i<8;i++){const a=i*Math.PI/4;star(pop.x+Math.cos(a)*radius,pop.y+Math.sin(a)*radius,5*(1-pop.life/.65),'#fff3ab',a+pop.life);}ctx.restore();}
-  for(const [i,p] of particles.entries()){ctx.globalAlpha=1-p.life/p.ttl;if(i%4===0&&artReady('atlas'))sprite('sparkles',p.x,p.y,p.r*5);else ellipse(p.x,p.y,p.r,p.r,p.color);}ctx…1526 tokens truncated…3b2d3940';ctx.shadowBlur=4;ctx.fillStyle='#93633d';ctx.beginPath();ctx.roundRect(-7,-17,14,34,5);ctx.fill();ctx.shadowBlur=0;ctx.strokeStyle='#e5bf88';ctx.lineWidth=2;for(let i=-10;i<=10;i+=5){ctx.beginPath();ctx.moveTo(-5,i);ctx.lineTo(5,i+2);ctx.stroke();}ctx.restore();}
+  for(const [i,p] of particles.entries()){ctx.globalAlpha=1-p.life/p.ttl;if(i%4===0&&artReady('atlas'))sprite('sparkles',p.x,p.y,p.r*5);else ellipse(p.x,p.y,p.r,p.r,p.color);}ctx.globalAlpha=1;
+  for(const l of labels){ctx.globalAlpha=Math.min(1,(1.25-l.life)*2);ctx.font='800 38px Outfit,sans-serif';ctx.textAlign='center';ctx.lineWidth=6;ctx.lineJoin='round';ctx.strokeStyle='#503376';ctx.strokeText(l.text,l.x,l.y);ctx.fillStyle='#fff3a4';ctx.fillText(l.text,l.x,l.y);}ctx.globalAlpha=1;ctx.textAlign='left';
+  if(isFruit())drawSwipeTrails(now);
+  if(selectedGame==='pets'){
+    for(const net of treeNets)drawNet(net);
+    for(const pet of caughtPets){const points=netPoints(pet.net,W,H),mid=points[6],ease=Math.min(1,pet.life/.4);
+      const x=pet.x*W*(1-ease)+mid.x*ease,y=pet.y*H*(1-ease)+(mid.y-pet.r*H*.3)*ease;
+      ctx.save();ctx.globalAlpha=Math.min(1,(2.4-pet.life)/.6);treasureArt(x,y,pet.r*H,pet);ctx.restore();
+    }
+  }else hands.forEach((h,i)=>handProp(h,t,i));
+  if(previewRewards){ctx.font='600 13px sans-serif';ctx.fillStyle='#644c85';ctx.textAlign='center';ctx.fillText('REWARD PREVIEW · score unchanged',W/2,35);ctx.textAlign='left';}
+  if(source==='demo'&&selectedGame!=='kitchen'){ctx.font='500 12px "DM Sans",sans-serif';ctx.fillStyle='#88749c';ctx.textAlign='center';ctx.fillText(selectedGame==='puddles'?'PRETEND PLAYERS · Tap Jump! or press Space · Camera mode uses your real cutouts':selectedGame==='pets'?'Move pointer or fingers for net · Jump! button / Space drops treasures':'MOUSE / TOUCH · Tap or swipe to play',W/2,H-145);ctx.textAlign='left';}
+}
+function diagnosticData(){return {build:BUILD,source,state:phase,game:selectedGame,difficulty,mode,model:'MediaPipe Pose Landmarker Lite / tasks-vision 0.10.21',delegate,players:source==='demo'?'simulated':players.length,hands:hands.length,cutout:sessionConfig.cutout,processing:sessionConfig.quality,inferenceMs:Math.round(inferMs),trackingFPS:trackFPS,renderFPS,frameAgeMs:lastResult?Math.round(performance.now()-lastResult):null,cameraSize:source==='camera'?`${video.videoWidth}×${video.videoHeight}`:null,browser:navigator.userAgent,secureContext:window.isSecureContext,lastError,privacy:'No camera frames recorded or uploaded. No video filename included.'};}
+function updateDiagnostics(){$('diagnostics').textContent=JSON.stringify(diagnosticData(),null,2);}
+$('copy-diagnostics').onclick=async()=>{const text=JSON.stringify(diagnosticData(),null,2);try{await navigator.clipboard.writeText(text);$('copy-diagnostics').textContent='Copied!';setTimeout(()=>$('copy-diagnostics').textContent='Copy diagnostics',2000);}catch{$('diagnostics-copy').hidden=false;$('diagnostics-copy').value=text;$('diagnostics-copy').select();}};
+function loop(now){const dt=Math.min((now-lastTick)/1000,.1);lastTick=now;renderFrames++;requestFrame(now);step(dt,now);draw(now);if(now-fpsSince>1000){trackFPS=Math.round(frameCount*1000/(now-fpsSince));renderFPS=Math.round(renderFrames*1000/(now-fpsSince));frameCount=renderFrames=0;fpsSince=now;if($('settings').open)updateDiagnostics();}requestAnimationFrame(loop);}
+setMode('easy');setPlayers(1);updateRewards();mainMenu();resize();requestAnimationFrame(loop);
+
+function drawTree(t){
+ const wobble=treeWobble>0?Math.sin(t*24)*treeWobble*.055:0;
+ ellipse(W*.5,H*.935,W*.16,H*.018,'#526c4930');
+ ctx.save();ctx.translate(W*.5,H*.94);ctx.rotate(wobble);
+ // Keep the upper leaf clusters behind the spawn band (11–16% of the screen).
+ if(artReady('tree'))ctx.drawImage(art.tree,-W*.80,-H*1.10,W*1.60,H*1.10);
+ else{ctx.strokeStyle='#b18a62';ctx.lineWidth=Math.max(15,W*.028);ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(0,-H*.94);ctx.stroke();for(let i=0;i<5;i++)ellipse((i-2)*W*.23,-H*(.91+(i%2)*.09),W*.32,H*.34,['#a4dbad','#bce6b4','#85cfa7'][i%3]);}
+ for(const item of treeItems){const size=item.r*H*(.35+item.shown*.65);ctx.save();ctx.globalAlpha=.25+item.shown*.75;const x=(item.x-.5)*W,y=item.y*H-H*.94;treasureArt(x,y,size,item);ctx.restore();}
+ ctx.restore();ctx.save();ctx.font='700 '+Math.max(12,Math.min(21,W*.019))+'px sans-serif';ctx.textAlign='center';ctx.fillStyle='#345c47';ctx.fillText(source==='demo'?'Tap Jump! to grow, then drop':'JUMP to grow, then drop!',W*.5,H*.70);ctx.fillText('EVERYONE: spread hands to catch',W*.5,H*.75);ctx.restore();
+}
+function treasureArt(x,y,r,item){
+ const cellIndex={squirrel:0,pear:1,peach:2,cherries:3}[item.type];
+ if(cellIndex!==undefined){
+  if(artReady('treasures')){const cell=art.treasures.naturalWidth/2;ctx.drawImage(art.treasures,(cellIndex%2)*cell,Math.floor(cellIndex/2)*cell,cell,cell,x-r*1.35,y-r*1.35,r*2.7,r*2.7);}
+  else{ctx.save();ctx.font=r*1.7+'px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText({squirrel:'🐿️',pear:'🍐',peach:'🍑',cherries:'🍒'}[item.type],x,y);ctx.restore();}
+ }else if(item.type==='cat'||item.type==='dog')petArt(x,y,r,item.type);else fruitArt(x,y,r,item.fruit);
+}
+function drawNet(net){
+ const points=netPoints(net,W,H),a=points[0],b=points.at(-1),span=Math.hypot(b.x-a.x,b.y-a.y);
+ const outline=()=>{ctx.beginPath();ctx.moveTo(a.x,a.y);for(const p of points)ctx.lineTo(p.x,p.y);ctx.closePath();};
+ ctx.save();ctx.lineJoin='round';ctx.lineCap='round';outline();
+ const fabric=ctx.createLinearGradient(0,Math.min(a.y,b.y),0,Math.max(...points.map(p=>p.y)));
+ fabric.addColorStop(0,'#fff4ce12');fabric.addColorStop(1,'#cfb88955');ctx.fillStyle=fabric;ctx.fill();
+ ctx.save();ctx.clip();
+ const minX=Math.min(a.x,b.x)-20,maxX=Math.max(a.x,b.x)+20,minY=Math.min(a.y,b.y)-20,maxY=Math.max(...points.map(p=>p.y))+20;
+ const mesh=Math.max(12,Math.min(22,span/14));
+ for(const direction of [-1,1])for(let x=minX-(maxY-minY);x<maxX+(maxY-minY);x+=mesh){
+  ctx.beginPath();ctx.moveTo(x,minY);ctx.lineTo(x+direction*(maxY-minY)*.7,maxY);
+  ctx.strokeStyle='#63534470';ctx.lineWidth=2.6;ctx.stroke();ctx.strokeStyle='#f1dfb7';ctx.lineWidth=1.1;ctx.stroke();
+ }
+ ctx.restore();outline();ctx.strokeStyle='#66503c';ctx.lineWidth=6;ctx.stroke();ctx.strokeStyle='#caa36a';ctx.lineWidth=4;ctx.stroke();ctx.setLineDash([3,5]);ctx.strokeStyle='#ffedbf';ctx.lineWidth=1.6;ctx.stroke();ctx.setLineDash([]);
+ for(const p of [a,b]){ctx.save();ctx.translate(p.x,p.y);ctx.rotate(-.25);ctx.shadowColor='#3b2d3940';ctx.shadowBlur=4;ctx.fillStyle='#93633d';ctx.beginPath();ctx.roundRect(-7,-17,14,34,5);ctx.fill();ctx.shadowBlur=0;ctx.strokeStyle='#e5bf88';ctx.lineWidth=2;for(let i=-10;i<=10;i+=5){ctx.beginPath();ctx.moveTo(-5,i);ctx.lineTo(5,i+2);ctx.stroke();}ctx.restore();}
  ctx.restore();
 }
 
